@@ -169,6 +169,20 @@ jobs:
                         # ANTI-CACHE: Força o navegador a buscar o index.html novo sempre
                         add_header Cache-Control "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0" always;
                     }
+                    # --- Chick Adventure (jogo web) ---
+                    location = /chick { return 301 /chick/; }
+                    location ~ ^/chick/(.+[.]wasm)\$ {
+                        alias /usr/share/nginx/chick/\$1;
+                        gzip_static on;
+                        add_header Cache-Control "public, max-age=2592000, immutable";
+                    }
+                    location /chick/ {
+                        alias /usr/share/nginx/chick/;
+                        index index.html;
+                        gzip_static on;
+                        add_header Cache-Control "no-cache";
+                        try_files \$uri \$uri/ /chick/index.html;
+                    }
                     location /api/ {
                         proxy_pass http://genesys-server:8080;
                         proxy_http_version 1.1;
@@ -255,6 +269,7 @@ jobs:
                   - "443:443"
                 volumes:
                   - /etc/letsencrypt:/etc/letsencrypt:ro
+                  - ./chick:/usr/share/nginx/chick:ro
                 restart: unless-stopped
                 networks:
                   - genesys-network
@@ -279,7 +294,7 @@ jobs:
             SSH_CMD="ssh -vvv -i $HOME/.ssh/oracle_key -o StrictHostKeyChecking=no -o ConnectTimeout=30"
             SCP_CMD="scp -vvv -i $HOME/.ssh/oracle_key -o StrictHostKeyChecking=no -o ConnectTimeout=30"
 
-            run_retry ${SSH_CMD} ubuntu@${OCI_HOST} "mkdir -p ~/app"
+            run_retry ${SSH_CMD} ubuntu@${OCI_HOST} "mkdir -p ~/app ~/app/chick"
             run_retry ${SCP_CMD} docker-compose.yml ubuntu@${OCI_HOST}:~/app/docker-compose.yml
 
             echo "Iniciando atualização remota agressiva..."
